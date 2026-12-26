@@ -127,7 +127,7 @@ void Playables::_bind_methods()
 
 	//ClassDB::bind_method(D_METHOD("ReplayToDict"), &Playables::ReplayToDict);
 
-
+	ClassDB::bind_method(D_METHOD("SetCharge", "newDash", "newJump"), &Playables::SetCharge);	
 	ClassDB::bind_method(D_METHOD("SetMaxWalkSpeed", "speed"), &Playables::SetMaxWalkSpeed);
 	ClassDB::bind_method(D_METHOD("GetMaxWalkSpeed"), &Playables::GetMaxWalkSpeed);
 	ClassDB::bind_method(D_METHOD("SetMaxRunSpeed", "speed"), &Playables::SetMaxRunSpeed);
@@ -498,8 +498,8 @@ float Playables::GetDashPower()
 	float HoldTime = 0.1 * (ChargeFlags >> 4);//(CustomMovementFlags >> 4) * 0.1;
 	if (MovementMode != EMovementMode::WallRunning)//(!IsCustomMovementMode(ECustomMovementMode::CMOVE_WallRun))
 	{
-		float calcLatDash = (CLAMP(HoldTime, 0.0f, 1.5f) + 0.4) * JumpPower * 1.1;//float calcLatDash = (FMath::Clamp(HoldTime, 0.0f, 1.5f) + 0.4f) * JumpPower * 1.1;
-		float calcFreeDash = JumpPower * (CLAMP(HoldTime, 0.0f, 1.5f) + 0.2); //float calcFreeDash = JumpPower * (FMath::Clamp(HoldTime, 0.0f, 1.5f) + 0.2);
+		float calcLatDash = (CLAMP(HoldTime, 0.0f, 1.5f) + 0.4) * JumpPower * 1.1;						//float calcLatDash = (FMath::Clamp(HoldTime, 0.0f, 1.5f) + 0.4f) * JumpPower * 1.1;
+		float calcFreeDash = JumpPower * (CLAMP(HoldTime, 0.0f, 1.5f) + 0.2);							//float calcFreeDash = JumpPower * (FMath::Clamp(HoldTime, 0.0f, 1.5f) + 0.2);
 		float LatDashStrength = (MaxDashStrength > calcLatDash) && MaxDashActive ? MaxDashStrength : (VELMAG() > calcLatDash ? VELMAG() : calcLatDash);
 		float FreeDashStrength = (MaxDashStrength > calcFreeDash) && MaxDashActive ? MaxDashStrength : (VELMAG() > calcFreeDash ? VELMAG() : calcFreeDash);
 		float Value = IsPlayerFreeDashing() ? (FreeDashStrength) : LatDashStrength;
@@ -526,7 +526,9 @@ bool Playables::IsPlayerFreeDashing()
 
 Vector3 Playables::getForwardDir() const
 {
-	return Cam ? -(Cam->get_global_basis().get_column(2)) : Vector3();
+	if (Cam != nullptr)
+		return -(Cam->get_global_basis().get_column(2));
+	return !AiAimDir.is_zero_approx() ? AiAimDir.normalized() : -(get_global_basis().get_column(2));
 }
 #pragma endregion
 
@@ -537,7 +539,7 @@ void Playables::PhysTick(float delta, int iteration)
 		return;
 	}
 
-	if(IsRecording) 
+	if(IsRecording && Cam != nullptr) 
 	{
 		Vector3 CamRot = Cam->get_rotation();
 
@@ -971,6 +973,7 @@ void Playables::init()
 	if (!CamPath.is_empty()) 
 	{
 		Cam = get_node<Camera3D>(CamPath);
+		defaultFOV = Cam->get_fov();
 
 	}
 	if (!CapPath.is_empty())
@@ -986,16 +989,17 @@ void Playables::init()
 	if (!CheckerAreaPath.is_empty())
 	{
 		CrouchChecking = get_node<Area3D>(CheckerAreaPath);
-		CrouchChecking->set_position(Vector3(0, (defaultHeight - CrouchHeight) / 2, 0));
+		if (CrouchChecking && CapsuleBody) {
+			CrouchChecking->set_position(Vector3(0, (defaultHeight - CrouchHeight) / 2, 0));
+		}
 	}
-
-	/*if (!CheckerAreaPath.is_empty()){CheckerArea = get_node<Area3D>(CheckerAreaPath);
-	}*/
 
 	if (!GroundCheckRayPath.is_empty())
 	{
 		GroundCheckRay = get_node<RayCast3D>(GroundCheckRayPath);
-		GroundCheckRay->set_target_position(Vector3(0, -CapsuleBody->get_height(), 0));
+		if (GroundCheckRay && CapsuleBody) {
+			GroundCheckRay->set_target_position(Vector3(0, -CapsuleBody->get_height(), 0));
+		}
 	}
 
 
@@ -1061,7 +1065,6 @@ void Playables::init()
 	//	wallCheckRay->set_exclude_parent_body(true); // Don't hit self
 	//	wallCheckRay->set_visible(true);
 	//}
-	defaultFOV = Cam->get_fov();
 	/*if (raycast->is_colliding()) {
 		Vector3 hit_point = raycast->get_collision_point();
 		Vector3 hit_normal = raycast->get_collision_normal();
@@ -1143,41 +1146,68 @@ bool Playables::ShouldCatchAir(Vector3 oldNorm, Vector3 newNorm)
 	return WillCatchAir;
 }
 
-void Playables::BufferStanding()
+void Playables::UpdateCapsuleSize()
 {
-	bool CanStand = !CrouchChecking->has_overlapping_bodies();
+	if (!CapsuleBody) return;
+
+	bool CanStand = (CrouchChecking != nullptr) ? !CrouchChecking->has_overlapping_bodies() : true;
+	float halfDelta = (defaultHeight - CrouchHeight) * 0.5f;
+
+	if (IsCrouching())
+	{
+		if (!Math::is_equal_approx((float)CapsuleBody->get_height(), CrouchHeight))
+		{
+			CapsuleBody->set_height(CrouchHeight);
+			// Only tuck legs up if airborne; when grounded, move_and_slide floor snap keeps feet on the floor without tunneling
+			if (!is_on_floor()) {
+				move_and_collide(DOWNWARDS * halfDelta);
+			}
+			emit_signal("OnCrouchAnim");
+		}
+		return;
+	}
 
 	if (CanStand)
 	{
-		CapsuleBody->set_height(defaultHeight);
-		Cam->set_position(DOWNWARDS * ((defaultHeight - CrouchHeight) / 2));
-		set_global_position(get_global_position() + UPWARDS * (CrouchHeight) / 2);
-		emit_signal("OnUnCrouchAnim");
+		if (!Math::is_equal_approx((float)CapsuleBody->get_height(), defaultHeight))
+		{
+			if (is_on_floor()) {
+				move_and_collide(UPWARDS * (halfDelta + 0.02f));
+			}
+			CapsuleBody->set_height(defaultHeight);
+			emit_signal("OnUnCrouchAnim");
+		}
+		canStand = true;
+		return;
+	}
+
+	canStand = false;
+}
+
+void Playables::BufferStanding()
+{
+	if (!CapsuleBody) return;
+
+	bool CanStand = (CrouchChecking != nullptr) ? !CrouchChecking->has_overlapping_bodies() : true;
+	float halfDelta = (defaultHeight - CrouchHeight) * 0.5f;
+
+	if (CanStand)
+	{
+		if (!Math::is_equal_approx((float)CapsuleBody->get_height(), defaultHeight))
+		{
+			if (is_on_floor()) {
+				move_and_collide(UPWARDS * (halfDelta + 0.02f));
+			}
+			CapsuleBody->set_height(defaultHeight);
+			if (Cam != nullptr) {
+				Cam->set_position(DOWNWARDS * halfDelta);
+			}
+			emit_signal("OnUnCrouchAnim");
+		}
 	}
 
 	canStand = CanStand;
 }
-
-//Dictionary Playables::ReplayToDict()
-//{
-//	Dictionary MetaReplay;
-//	MetaReplay["version"] = 1;
-//	MetaReplay["final_time"] = (float)(Replay.size() / 60);
-//	MetaReplay["seed"] = noise->get_seed();
-//
-//	Array SavedReplay;
-//	for (const ReplayFrame& ReplayFrame : Replay) {
-//		Dictionary SavedFrame;
-//		SavedFrame["pos"] = ReplayFrame.Pos;
-//		SavedFrame["rot"] = ReplayFrame.Rot;
-//		SavedReplay.append(SavedFrame);
-//	}
-//
-//	MetaReplay["frames"] = SavedReplay;
-//
-//	Replay.clear(); 
-//	return MetaReplay;
-//}
 
 Vector3 Playables::ApproxProjectile(Vector3 Accel, Vector3 Vel, Vector3 Pos, int iterCount, float MaxTime, float BulletSpeed)
 {
@@ -1207,6 +1237,19 @@ Vector3 Playables::ApproxProjectile(Vector3 Accel, Vector3 Vel, Vector3 Pos, int
 	Vector3 ApproxPos = RelPos + (RelVel * FalsiApprox) + (0.5 * pow(FalsiApprox, 2) * RelAccel);
 	emit_signal("OnShotRequested", FalsiApprox);
 	return ApproxPos.normalized();
+}
+
+Vector3 Playables::ApproxMovement(float leadTime)
+{
+	Vector3 RelVel = GetProjectedVelocity(); // velocity relative to the player from the point of view of the shooter
+	Vector3 RelPos = get_global_position(); // Position of the turret relative to the player
+	Vector3 RelAccel = GetGravityAccel(); // acceleration of the shooter relative to the player}
+
+	float projectedPositionX = RelVel.x * leadTime + RelPos.x + (0.5 * pow(RelAccel.x, 2));
+	float projectedPositionY = RelVel.y * leadTime + RelPos.y + (0.5 * pow(RelAccel.y, 2));
+	float projectedPositionz = RelVel.z * leadTime + RelPos.z + (0.5 * pow(RelAccel.z, 2));
+
+	return Vector3(projectedPositionX ,projectedPositionY ,projectedPositionz );
 }
 
 Vector3 Playables::GetGravityAccel()
@@ -1261,6 +1304,8 @@ Vector3 Playables::GetProjectedVelocity()
 
 void Playables::CamUpdate(float delta)
 {
+	if (!Cam)return; 
+
 	//UtilityFunctions::print(CrouchBlendTime);
 	if (MovementMode == WallRunning)
 	{
@@ -1303,43 +1348,6 @@ void Playables::CamUpdate(float delta)
 	Cam->set_rotation(Vector3(currRot.x, currRot.y, CurrentRoll));
 
 	Cam->set_fov(Math::lerp(defaultFOV, defaultFOV + maxFOVIncrease, CLAMP(VELMAG() / FOVVelCap, 0.0f, 1.0f)));
-}
-
-void Playables::UpdateCapsuleSize()
-{
-	bool CanStand = !CrouchChecking->has_overlapping_bodies();
-
-	//UtilityFunctions::print("called");
-
-	if (CapsuleBody /*&& CheckerArea*/) {
-
-		if (IsCrouching() && (CapsuleBody->get_height() != CrouchHeight))
-		{
-			//UtilityFunctions::print("UpdateHeight");
-			//Cam->set_position(UPWARDS * ((defaultHeight - CrouchHeight))/2);
-
-			if (MovementMode == EMovementMode::Walking)
-			set_global_position(get_global_position() + DOWNWARDS * (defaultHeight - CrouchHeight) / 2);
-			
-			CapsuleBody->set_height(CrouchHeight);
-			//Cam->set_position(UPWARDS * ((defaultHeight - CrouchHeight)));
-			emit_signal("OnCrouchAnim");
-			//UtilityFunctions::print(Cam->get_position().y);
-			return;
-		}
-
-		if (CanStand /*&& IsCrouching() != WasCrouching()*/)
-		{
-			if (MovementMode == EMovementMode::Walking) 
-				set_global_position(get_global_position() + UPWARDS * (defaultHeight - CrouchHeight) / 2);
-			emit_signal("OnUnCrouchAnim");
-			
-			CapsuleBody->set_height(defaultHeight); //Disables Collision then changes the height of the characcter
-			return;
-		}
-
-		canStand = CanStand;
-	}
 }
 
 #pragma region Jump/Dash
@@ -1495,7 +1503,7 @@ void Playables::OnGroundDash()
 	//UtilityFunctions::print(IsPlayerFreeDashing() ? 0 : !InputDirection.is_zero_approx() ? 1 : 2);
 	//UtilityFunctions::print(power);
 
-	set_velocity(Vel);
+	set_velocity(Vel); 
 }
 
 void Playables::OnWallDash()

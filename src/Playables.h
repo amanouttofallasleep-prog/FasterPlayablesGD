@@ -188,7 +188,8 @@
 			BIND_GETSET(bool, CanWallRun, true);
 			BIND_GETSET(bool, CanSlide, true);
 			BIND_GETSET(float, ShakeClamp, 3);// * radius of capsule
-
+			// In Playables.h (protected:)
+			Vector3 AiAimDir = Vector3();
 			//float CrouchBlendDuration = .05;
 
 	#pragma endregion
@@ -565,7 +566,7 @@
 
 	#pragma region Input Flag Getters and setters
 			void SetCrouchFlag(bool newVal) {
-				InputFlags = newVal ? InputFlags | CFLAG : InputFlags >> CFLAG << CFLAG;
+				InputFlags = newVal ? InputFlags | CFLAG : InputFlags & ~(CFLAG);
 				if (newVal != WasCrouching()) UpdateCapsuleSize();
 			}
 			bool IsCrouching() { return (InputFlags & CFLAG) != 0; }
@@ -714,10 +715,11 @@
 			//BIND_BRIDGE(bool, IsPlayerFreeDashing);
 			bool IsPlayerFreeDashing(); 
 			//BIND_BRIDGE(Vector3, getForwardDir);
-			Vector3 getForwardDir() const; 
-	#pragma endregion
+			virtual Vector3 getForwardDir() const;	
+#pragma endregion
 
 			void ChargeAction(bool isDash);
+			void SetCharge(int newDash, int newJump) { ChargeFlags = (CLAMP(newDash, 0, 15) << 4) | (CLAMP(newJump, 0, 15)); }
 			void ClearChargeAction() { ChargeFlags = 0; };
 			int GetCharge(bool isDash) { return !isDash ? ChargeFlags & 15 : ChargeFlags >> 4; }
 
@@ -765,7 +767,8 @@
 
 			//Dictionary ReplayToDict();
 			Vector3 ApproxProjectile(Vector3 Accel, Vector3 Vel, Vector3 Pos, int iterCount, float MaxTime, float BulletSpeed);
-			Vector3 GetGravityAccel(); 
+			Vector3 ApproxMovement(float leadTime);
+			Vector3 GetGravityAccel();
 			Vector3 GetProjectedVelocity(); 
 		};
 	}
