@@ -282,6 +282,7 @@ void Playables::_bind_methods()
 	ClassDB::bind_method(D_METHOD("ActiveShakeTimerCall"), &Playables::ActiveShakeTimerCall);
 
 	ClassDB::bind_method(D_METHOD("ApproxProjectile", "Accel", "Vel", "Pos", "iterCount", "MaxTime", "BulletSpeed"), &Playables::ApproxProjectile);
+	ClassDB::bind_method(D_METHOD("ApproxMovement", "leadTime"), &Playables::ApproxProjectile);
 
 
 	ADD_GROUP("MovementConstants", "movement_");
