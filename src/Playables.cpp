@@ -1246,11 +1246,7 @@ Vector3 Playables::ApproxMovement(float leadTime)
 	Vector3 RelPos = get_global_position(); // Position of the turret relative to the player
 	Vector3 RelAccel = GetGravityAccel(); // acceleration of the shooter relative to the player}
 
-	float projectedPositionX = RelVel.x * leadTime + RelPos.x + (0.5 * pow(RelAccel.x, 2));
-	float projectedPositionY = RelVel.y * leadTime + RelPos.y + (0.5 * pow(RelAccel.y, 2));
-	float projectedPositionz = RelVel.z * leadTime + RelPos.z + (0.5 * pow(RelAccel.z, 2));
-
-	return Vector3(projectedPositionX ,projectedPositionY ,projectedPositionz );
+	return RelVel * leadTime + RelPos + DOWNWARDS * (0.5 * pow(abs(RelAccel.z), 2));
 }
 
 Vector3 Playables::GetGravityAccel()
