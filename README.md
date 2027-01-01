@@ -32,11 +32,11 @@ Uses somewhat similar system to Unreal Engine but not quite implemented properly
 ### Wallrunning
 while next to a wall we'll stick to it and ride alongside it. It holds the same rules as Respawns Titanfall and similar movement to it as well. 
 
-## Next 
+### Next 
 
 I'm hoping to move with to work alongside [Limbo Ai](https://github.com/limbonaut/limboai)'s State Machine as it would be a good extension and would allow for users to make their own states. 
 
-# Installation
+## Installation
 
 1. In Github Releases, download the latest pre-compiled release build for your platform.
 2. Download the demo project archive from the same release.
