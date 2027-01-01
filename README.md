@@ -1,56 +1,45 @@
-# godot-cpp template
-This repository serves as a quickstart template for GDExtension development with Godot 4.0+.
+# FasterPlayablesGD
 
-## Contents
-* Preconfigured source files for C++ development of the GDExtension ([src/](./src/))
-* An empty Godot project in [project/](./project), to test the GDExtension
-* godot-cpp as a submodule (`godot-cpp/`)
-* GitHub Issues template ([.github/ISSUE_TEMPLATE.yml](./.github/ISSUE_TEMPLATE.yml))
-* GitHub CI/CD workflows to publish your library packages when creating a release ([.github/workflows/builds.yml](./.github/workflows/builds.yml))
-* An SConstruct file with various functions, such as boilerplate for [Adding documentation](https://docs.godotengine.org/en/stable/tutorials/scripting/cpp/gdextension_docs_system.html)
+FasterPlayablesGD is a custom solution, inspired by Unreal Engine's CharacterMovementComponent
 
-## Usage - Template
+UE's CMC is known for being fast - compiled in C++ and uses logarithmically reducing movements to decrease the possibilities of clipping inside geometry. 
+In the same way we use that same logarithmically reducing, in addition we create multiple states akin to popular movement shooters might have. 
 
-To use this template, log in to GitHub and click the green "Use this template" button at the top of the repository page. This will let you create a copy of this repository with a clean git history.
+the following is similar to Unreal Engine's CMC: 
+- Input handling
+- Acceleration handling
+- Custom Input Flag Handling
 
-To get started with your new GDExtension, do the following:
+Not yet implemented: 
+- Client Prediction
+- Server Authorization
+- Networking In general
 
-* clone your repository to your local computer
-* initialize the godot-cpp git submodule via `git submodule update --init`
-* change the name of the compiled library file inside the [SConstruct](./SConstruct) file by modifying the `libname` string.
-  * change the paths of the to be loaded library name inside the [project/bin/example.gdextension](./project/bin/example.gdextension) file, by replacing `EXTENSION-NAME` with the name you chose for `libname`.
-* change the `entry_symbol` string inside [project/bin/example.gdextension](./project/bin/example.gdextension) file.
-  * rename the `example_library_init` function in [src/register_types.cpp](./src/register_types.cpp) to the same name you chose for `entry_symbol`.
-* change the name of the `project/bin/example.gdextension` file
+## Movement Features 
 
-Now, you can build the project with the following command:
+###Walking
+the CMC from Unreal Engine actually handles running as a sort of substate of the walking state. We do the same here. 
 
-```shell
-scons
-```
+###Sliding
+Using the crouch input from out input flag and above a speed threshold we'll slide. This state handles sliding down slopes and also landing on slopes. 
+We also added a bounce off the first fractions of starting the slide. 
 
-If the build command worked, you can test it with the [project](./project) project. Import it into Godot, open it, and launch the main scene. You should see it print the following line in the console:
+Sliding also increases gravity and increases acceleration control by actively changing the velocity towards the player's intended directions. 
 
-```
-Type: 24
-```
+###Falling
+Uses somewhat similar system to Unreal Engine but not quite implemented properly. I'll have to read a little more from the source to understand how they really handle mid-air movement. 
 
-### Configuring an IDE
-You can develop your own extension with any text editor and by invoking scons on the command line, but if you want to work with an IDE (Integrated Development Environment), you can use a compilation database file called `compile_commands.json`. Most IDEs should automatically identify this file, and self-configure appropriately.
-To generate the database file, you can run one of the following commands in the project root directory:
-```shell
-# Generate compile_commands.json while compiling
-scons compiledb=yes
+###Wallrunning
+while next to a wall we'll stick to it and ride alongside it. It holds the same rules as Respawns Titanfall and similar movement to it as well. 
 
-# Generate compile_commands.json without compiling
-scons compiledb=yes compile_commands.json
-```
+##Next 
 
-## Usage - Actions
+I'm hoping to move with to work alongside [Limbo Ai](https://github.com/limbonaut/limboai)'s State Machine as it would be a good extension and would allow for users to make their own states. 
 
-This repository comes with continuous integration (CI) through a GitHub action that tests building the GDExtension.
-It triggers automatically for each pushed change. You can find and edit it in [builds.yml](.github/workflows/ci.yml).
+#Installation
 
-There is also a workflow ([make_build.yml](.github/workflows/make_build.yml)) that builds the GDExtension for all supported platforms that you can use to create releases.
-You can trigger this workflow manually from the `Actions` tab on GitHub.
-After it is complete, you can find the file `godot-cpp-template.zip` in the `Artifacts` section of the workflow run.
+1. In `GitHub releases <https://github.com/amanouttofallasleep-prog/FasterPlayablesGD/tags>`_, download the latest pre-compiled release build for your platform.
+2. Download the demo project archive from the same release.
+3. Extract the pre-compiled editor and the demo project files.
+4. Launch the pre-compiled editor binary, import and open the demo project.
+5. Run the project.
