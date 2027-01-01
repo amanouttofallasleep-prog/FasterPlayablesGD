@@ -36,7 +36,7 @@ while next to a wall we'll stick to it and ride alongside it. It holds the same 
 
 I'm hoping to move with to work alongside [Limbo Ai](https://github.com/limbonaut/limboai)'s State Machine as it would be a good extension and would allow for users to make their own states. 
 
-#Installation
+# Installation
 
 1. In `GitHub releases <https://github.com/amanouttofallasleep-prog/FasterPlayablesGD/tags>`_, download the latest pre-compiled release build for your platform.
 2. Download the demo project archive from the same release.
