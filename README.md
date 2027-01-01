@@ -43,3 +43,7 @@ I'm hoping to move with to work alongside [Limbo Ai](https://github.com/limbonau
 3. Extract the pre-compiled editor and the demo project files.
 4. Launch the pre-compiled editor binary, import and open the demo project.
 5. Run the project.
+
+## Usage
+
+
