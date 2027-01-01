@@ -46,4 +46,22 @@ I'm hoping to move with to work alongside [Limbo Ai](https://github.com/limbonau
 
 ## Usage
 
+Create a scene with the new node: Playables as it's root
+Define the collision and camera as you would need to inside the scene for the player 
+Attach the camera and collision
+
+Inside either your _process() or _physics_process() 
+<img width="1300" height="372" alt="image" src="https://github.com/user-attachments/assets/65ea0481-da4b-44bc-811f-0442817b0533" />
+
+You can set up the movement and the inputs like so. PhysTick(), delta defines the change in time, and int defines the current amount of iterations. 
+
+We use set input direction for our acceleration akin to Unreal Engine. 
+Crouching, Jumping, and Sprinting are handled as well. 
+
+The CMC uses input flags so that later we can use it for client prediction in networked games. Sending inputs as simple byte flags 
+we have one byte flag can be used for 8 inputs. 
+
+we also hold a charge flag with jump and dash. In my Game we actually have to charge both the jump and the dash separately. So we serialize the first 4 bits as dash and the second 4 bits as a jump charge
+
+
 
