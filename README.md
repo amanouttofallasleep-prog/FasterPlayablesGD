@@ -61,7 +61,8 @@ Crouching, Jumping, and Sprinting are handled as well.
 The CMC uses input flags so that later we can use it for client prediction in networked games. Sending inputs as simple byte flags 
 we have one byte flag can be used for 8 inputs. 
 
-we also hold a charge flag with jump and dash. In my Game we actually have to charge both the jump and the dash separately. So we serialize the first 4 bits as dash and the second 4 bits as a jump charge
+We also hold a charge flag with jump and dash. In my Game we actually have to charge both the jump and the dash separately. So we serialize the first 4 bits as dash and the second 4 bits as a jump charge.
+Under a tested environment in UE4 and UE5 its seen some success, so I've implemented it here as well, maybe later implementing networking will see some better use. 
 
 
 
