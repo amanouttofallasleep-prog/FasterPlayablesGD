@@ -38,7 +38,7 @@ I'm hoping to move with to work alongside [Limbo Ai](https://github.com/limbonau
 
 # Installation
 
-1. In `GitHub releases <https://github.com/amanouttofallasleep-prog/FasterPlayablesGD/tags>`_, download the latest pre-compiled release build for your platform.
+1. In Github Releases, download the latest pre-compiled release build for your platform.
 2. Download the demo project archive from the same release.
 3. Extract the pre-compiled editor and the demo project files.
 4. Launch the pre-compiled editor binary, import and open the demo project.
