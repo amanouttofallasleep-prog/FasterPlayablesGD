@@ -20,6 +20,14 @@ Unreal Engine's CMC minimizes geometry clipping at high speeds by using iterativ
 
 ---
 
+## Player Feel & Responsiveness (UX)
+
+To keep fast-paced platforming and combat forgiving under tight timing, `FasterPlayablesGD` includes designer-tunable responsiveness helpers:
+- **Input Buffering:** Caches jump and action inputs pressed slightly before landing (or before a state transition completes), executing them immediately on the first valid frame so players don't drop inputs at high speed.
+- **Coyote Time:** Preserves a brief grace window after leaving a ledge where jumping remains valid, compensating for late reaction times on uneven geometry or high-velocity exits.
+
+---
+
 ## Movement States
 
 ### Walking & Sprinting
