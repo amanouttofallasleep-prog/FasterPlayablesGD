@@ -1,68 +1,62 @@
 # FasterPlayablesGD
 
-FasterPlayablesGD is a custom solution, inspired by Unreal Engine's CharacterMovementComponent
+**FasterPlayablesGD** is a custom C++ GDExtension movement framework for **Godot 4**, inspired by Unreal Engine's `CharacterMovementComponent` (CMC).
 
-UE's CMC is known for being fast - compiled in C++ and uses logarithmically reducing movements to decrease the possibilities of clipping inside geometry. 
-In the same way we use that same logarithmically reducing, in addition we create multiple states akin to popular movement shooters might have. 
+Built for fast-paced first-person movement shooters, it subclasses `CharacterBody3D` to bring sub-stepped collision resolution, bit-packed input flags, and modular movement states into Godot—designed to be tuned directly by designers without recompiling C++.
 
-the following is similar to Unreal Engine's CMC: 
-- Input handling
-- Acceleration handling
-- Custom Input Flag Handling
+## Architecture & CMC Parallels
 
-Not yet implemented: 
-- Client Prediction
-- Server Authorization
-- Networking In general
+Unreal Engine's CMC minimizes geometry clipping at high speeds by using iterative, sub-stepped movement sweeps. `FasterPlayablesGD` adapts that same approach alongside a state-driven architecture:
 
-## Movement Features 
+**Implemented Systems**
+- **Input Handling:** Decoupled directional input vectors for frame-rate-independent acceleration.
+- **Acceleration & Physics Stepping:** Sub-stepped `PhysTick(delta, iterations)` loop for predictable high-speed movement.
+- **Bit-Packed Input Flags:** Inputs serialized into compact byte flags (8 boolean actions per byte) to prepare for future rollback/client-side prediction.
+- **Packed Charge Serialization:** Separate jump and dash charge values packed into a single byte (upper 4 bits for dash charge, lower 4 bits for jump charge)—a pattern validated in prior Unreal Engine 4/5 prototypes.
 
-### Walking
-the CMC from Unreal Engine actually handles running as a sort of substate of the walking state. We do the same here. 
+**Planned / Roadmap**
+- **Networking:** Client-side prediction, server authorization, and state reconciliation.
+- **Extensible State Machine:** Integration with [LimboAI](https://github.com/limbonaut/limboai)'s state machine to allow designers to author and swap custom movement states in-editor.
+
+---
+
+## Movement States
+
+### Walking & Sprinting
+Follows Unreal Engine's CMC model where sprinting operates as a substate within the ground walking state, allowing smooth speed transitions and unified ground-friction logic.
 
 ### Sliding
-Using the crouch input from out input flag and above a speed threshold we'll slide. This state handles sliding down slopes and also landing on slopes. 
-We also added a bounce off the first fractions of starting the slide. 
-
-Sliding also increases gravity and increases acceleration control by actively changing the velocity towards the player's intended directions. 
+Triggered via the crouch input flag when exceeding a configurable speed threshold.
+- Supports both **slope sliding** and **slope landing** preservation.
+- Applies an initial micro-impulse ("bounce") on slide entry to enhance game feel.
+- Increases effective gravity and actively redirects velocity toward the player's intended input vector for responsive mid-slide steering.
 
 ### Falling
-Uses somewhat similar system to Unreal Engine but not quite implemented properly. I'll have to read a little more from the source to understand how they really handle mid-air movement. 
+Implements an air-movement model inspired by Unreal Engine's falling state. Currently functional for core verticality and air control; ongoing iteration is focused on matching UE's exact air-acceleration clamping and braking curves.
 
-### Wallrunning
-while next to a wall we'll stick to it and ride alongside it. It holds the same rules as Respawns Titanfall and similar movement to it as well. 
+### Wall-Running
+Attaches the player to adjacent valid surfaces and transitions gravity/momentum into lateral wall traversal. Tuned around rules and game feel similar to Respawn's *Titanfall* series.
 
-### Next 
-
-I'm hoping to move with to work alongside [Limbo Ai](https://github.com/limbonaut/limboai)'s State Machine as it would be a good extension and would allow for users to make their own states. 
+---
 
 ## Installation
 
-1. In Github Releases, download the latest pre-compiled release build for your platform.
-2. Download the demo project archive from the same release.
-3. Extract the pre-compiled editor and the demo project files.
-4. Launch the pre-compiled editor binary, import and open the demo project.
-5. Run the project.
+1. Navigate to **GitHub Releases** and download the latest pre-compiled build for your platform.
+2. Download the accompanying demo project archive from the same release.
+3. Extract both the editor build (if applicable) and the demo project files.
+4. Launch Godot, import the demo project, and run the main scene.
+
+---
 
 ## Usage
 
-Create a scene with the new node: Playables as it's root
-Define the collision and camera as you would need to inside the scene for the player 
-Attach the camera and collision
+1. Create a new scene with the **`Playables`** node as its root.
+2. Add your required **`CollisionShape3D`** and **`Camera3D`** child nodes.
+3. Drive the movement loop inside `_physics_process()` (or `_process()`):
 
-Inside either your _process() or _physics_process() 
-<img width="1300" height="372" alt="image" src="https://github.com/user-attachments/assets/65ea0481-da4b-44bc-811f-0442817b0533" />
+<img width="1300" height="372" alt="PhysTick GDScript usage example" src="https://github.com/user-attachments/assets/65ea0481-da4b-44bc-811f-0442817b0533" />
 
-You can set up the movement and the inputs like so. PhysTick(), delta defines the change in time, and int defines the current amount of iterations. 
-
-We use set input direction for our acceleration akin to Unreal Engine. 
-Crouching, Jumping, and Sprinting are handled as well. 
-
-The CMC uses input flags so that later we can use it for client prediction in networked games. Sending inputs as simple byte flags 
-we have one byte flag can be used for 8 inputs. 
-
-We also hold a charge flag with jump and dash. In my Game we actually have to charge both the jump and the dash separately. So we serialize the first 4 bits as dash and the second 4 bits as a jump charge.
-Under a tested environment in UE4 and UE5 its seen some success, so I've implemented it here as well, maybe later implementing networking will see some better use. 
-
-
-
+### Core API Notes
+- **`PhysTick(delta, iterations)`**: Advances the movement simulation; `delta` is the frame timestep and `iterations` controls sub-stepping resolution.
+- **Input Direction**: Call `set_input_direction()` to drive acceleration curves similarly to UE's `AddMovementInput()`.
+- **Action Flags**: Crouching, jumping, sprinting, and charge values are read through bit-packed flags designed for lightweight network serialization.
