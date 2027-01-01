@@ -17,22 +17,22 @@ Not yet implemented:
 
 ## Movement Features 
 
-###Walking
+### Walking
 the CMC from Unreal Engine actually handles running as a sort of substate of the walking state. We do the same here. 
 
-###Sliding
+### Sliding
 Using the crouch input from out input flag and above a speed threshold we'll slide. This state handles sliding down slopes and also landing on slopes. 
 We also added a bounce off the first fractions of starting the slide. 
 
 Sliding also increases gravity and increases acceleration control by actively changing the velocity towards the player's intended directions. 
 
-###Falling
+### Falling
 Uses somewhat similar system to Unreal Engine but not quite implemented properly. I'll have to read a little more from the source to understand how they really handle mid-air movement. 
 
-###Wallrunning
+### Wallrunning
 while next to a wall we'll stick to it and ride alongside it. It holds the same rules as Respawns Titanfall and similar movement to it as well. 
 
-##Next 
+## Next 
 
 I'm hoping to move with to work alongside [Limbo Ai](https://github.com/limbonaut/limboai)'s State Machine as it would be a good extension and would allow for users to make their own states. 
 
