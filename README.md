@@ -1,5 +1,8 @@
 # FasterPlayablesGD
 
+<img width="2517" height="1402" alt="image" src="https://github.com/user-attachments/assets/a0d91509-bbcb-4f53-993b-c5f172c4cf17" />
+
+
 **FasterPlayablesGD** is a custom C++ GDExtension movement framework for **Godot 4**, inspired by Unreal Engine's `CharacterMovementComponent` (CMC).
 
 Built for fast-paced first-person movement shooters, it subclasses `CharacterBody3D` to bring sub-stepped collision resolution, bit-packed input flags, and modular movement states into Godot—designed to be tuned directly by designers without recompiling C++.
@@ -36,7 +39,7 @@ Follows Unreal Engine's CMC model where sprinting operates as a substate within 
 ### Sliding
 Triggered via the crouch input flag when exceeding a configurable speed threshold.
 - Supports both **slope sliding** and **slope landing** preservation.
-- Applies an initial micro-impulse ("bounce") on slide entry to enhance game feel.
+- Applies an initial micro-impulse ("bounce") on slide collision within some window to allow for more player movement-expression.
 - Increases effective gravity and actively redirects velocity toward the player's intended input vector for responsive mid-slide steering.
 
 ### Falling
